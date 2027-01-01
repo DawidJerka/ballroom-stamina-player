@@ -1,9 +1,11 @@
 package com.dawidjerka.staminaplayer.playback
 
-/** One track for the lifetime of a training session. All calls run on the main thread. */
+import com.dawidjerka.staminaplayer.model.Dance
+
+/** A fixed playlist for one training session. All calls run on the main thread. */
 interface MusicPlayer {
     fun prepare(onError: () -> Unit, onInterrupted: () -> Unit)
-    fun rewind(tempo: Float)
+    fun rewind(dance: Dance, tempo: Float)
     fun play()
     fun pause()
     fun stop()

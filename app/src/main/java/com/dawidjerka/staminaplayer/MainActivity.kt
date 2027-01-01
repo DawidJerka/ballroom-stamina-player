@@ -1,6 +1,5 @@
 package com.dawidjerka.staminaplayer
 
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +12,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dawidjerka.staminaplayer.playback.ExoMusicPlayer
+import com.dawidjerka.staminaplayer.ui.LibraryScreen
+import com.dawidjerka.staminaplayer.ui.LibraryViewModel
 import com.dawidjerka.staminaplayer.ui.SessionConfigScreen
 import com.dawidjerka.staminaplayer.ui.SessionConfigViewModel
 import com.dawidjerka.staminaplayer.ui.TrainingScreen
@@ -21,9 +22,11 @@ import com.dawidjerka.staminaplayer.ui.TrainingViewModel
 import com.dawidjerka.staminaplayer.ui.theme.BallroomStaminaMusicPlayerTheme
 
 private const val SETUP = "setup"
+private const val LIBRARY = "library"
 private const val TRAINING = "training"
 
 class MainActivity : ComponentActivity() {
+    private val music by viewModels<LibraryViewModel>()
     private val config by viewModels<SessionConfigViewModel>()
     private val training by viewModels<TrainingViewModel>()
 
@@ -48,9 +51,24 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 NavHost(navController = nav, startDestination = SETUP) {
+                    composable(LIBRARY) {
+                        val library by music.library.collectAsStateWithLifecycle()
+                        val failures by music.importFailures.collectAsStateWithLifecycle()
+                        LibraryScreen(
+                            library = library,
+                            importFailures = failures,
+                            onImport = music::importFiles,
+                            onAssign = music::setDance,
+                            onRemove = music::remove,
+                            onBack = { nav.popBackStack(SETUP, false) }
+                        )
+                    }
                     composable(SETUP) {
                         val state by config.uiState.collectAsStateWithLifecycle()
+                        val library by music.library.collectAsStateWithLifecycle()
                         SessionConfigScreen(
+                            library = library,
+                            onLibrary = { nav.navigate(LIBRARY) { launchSingleTop = true } },
                             state = state,
                             onStyleChange = config::selectStyle,
                             onBreakChange = config::setBreak,
@@ -59,9 +77,9 @@ class MainActivity : ComponentActivity() {
                             onTempoChange = config::setTempo,
                             onSyncDuration = config::syncDuration,
                             onSyncTempo = config::syncTempo,
-                            onStartTraining = { plan, track ->
-                                val factory = track?.let { uri ->
-                                    { ExoMusicPlayer(applicationContext, Uri.parse(uri)) }
+                            onStartTraining = { plan, playlist ->
+                                val factory = playlist?.let { tracks ->
+                                    { ExoMusicPlayer(applicationContext, tracks) }
                                 }
                                 training.start(plan, factory)
                                 nav.navigate(TRAINING) { launchSingleTop = true }

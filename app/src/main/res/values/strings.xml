@@ -43,4 +43,17 @@
     <string name="no_track">Train without music</string>
     <string name="selected_track">Selected audio</string>
     <string name="audio_failed">Unable to play this file. Continue without music or stop to choose another file.</string>
+    <string name="use_library">Choose music by dance</string>
+    <string name="library">Music library</string>
+    <string name="manage_tracks">Manage library (%1$d)</string>
+    <string name="missing_tracks">Assign music to start: %1$s</string>
+    <string name="import_audio">Import audio</string>
+    <string name="library_hint">Tap a track to assign a single dance. A track is picked at random for each dance when you start.</string>
+    <string name="import_failed">Files that could not be imported: %1$d</string>
+    <string name="search_tracks">Search by title</string>
+    <string name="empty_library">Import audio files from your device to get started.</string>
+    <string name="no_results">No tracks match your search.</string>
+    <string name="unassigned">Unassigned</string>
+    <string name="remove_library">Remove from library</string>
+    <string name="keep_original">This removes the dance assignment and keeps the original file on your device.</string>
 </resources>

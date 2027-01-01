@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,11 +35,14 @@ import com.dawidjerka.staminaplayer.R
 import com.dawidjerka.staminaplayer.model.Dance
 import com.dawidjerka.staminaplayer.model.DanceConfig
 import com.dawidjerka.staminaplayer.model.DanceStyle
+import com.dawidjerka.staminaplayer.model.MusicLibrary
 import com.dawidjerka.staminaplayer.model.SessionConfig
 
 @Composable
 fun SessionConfigScreen(
     state: SessionConfigUiState,
+    library: MusicLibrary,
+    onLibrary: () -> Unit,
     onStyleChange: (DanceStyle) -> Unit,
     onBreakChange: (Int) -> Unit,
     onEnabledChange: (Dance, Boolean) -> Unit,
@@ -46,8 +50,11 @@ fun SessionConfigScreen(
     onTempoChange: (Dance, Float) -> Unit,
     onSyncDuration: () -> Unit,
     onSyncTempo: () -> Unit,
-    onStartTraining: (SessionConfig, String?) -> Unit
+    onStartTraining: (SessionConfig, Map<Dance, String>?) -> Unit
 ) {
+    var useLibrary by rememberSaveable { mutableStateOf(false) }
+    val session = state.sessionOrNull()
+    val missing = if (useLibrary && session != null) library.missing(session) else emptyList()
     var track by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable(state.style) { mutableStateOf<Dance?>(null) }
 
@@ -56,8 +63,15 @@ fun SessionConfigScreen(
         bottomBar = {
             Button(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
-                enabled = state.canStart,
-                onClick = { state.sessionOrNull()?.let { onStartTraining(it, track) } }
+                enabled = session != null && missing.isEmpty(),
+                onClick = {
+                    if (session != null) {
+                        val playlist = if (useLibrary) library.playlist(session) else track?.let { uri ->
+                            session.dances.associate { it.dance to uri }
+                        }
+                        onStartTraining(session, playlist)
+                    }
+                }
             ) { Text(stringResource(R.string.start_training)) }
         }
     ) { padding ->
@@ -70,7 +84,21 @@ fun SessionConfigScreen(
                 Spacer(Modifier.height(20.dp))
                 StyleSelector(state.style, onStyleChange)
                 Spacer(Modifier.height(24.dp))
-                TrackPicker(track) { track = it }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.use_library), Modifier.weight(1f))
+                    Switch(checked = useLibrary, onCheckedChange = { useLibrary = it })
+                }
+                if (useLibrary) {
+                    OutlinedButton(onClick = onLibrary) {
+                        Text(stringResource(R.string.manage_tracks, library.tracks.size))
+                    }
+                    if (missing.isNotEmpty()) {
+                        val names = missing.map { stringResource(it.labelRes()) }.joinToString()
+                        Text(stringResource(R.string.missing_tracks, names), color = MaterialTheme.colorScheme.error)
+                    }
+                } else {
+                    TrackPicker(track) { track = it }
+                }
                 Spacer(Modifier.height(20.dp))
                 BreakSelector(state.breakSeconds, onBreakChange)
                 Spacer(Modifier.height(28.dp))

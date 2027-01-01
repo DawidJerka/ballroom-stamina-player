@@ -6,9 +6,17 @@ A native Android app for ballroom dancers preparing for competition rounds. Choo
 
 ## Project status
 
-Choose one audio file with the Android document picker or leave the session silent. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
+Use a single audio file, train in silence or enable **Choose music by dance**. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
 
 Pause and resume from the same position, skip between dances or repeat the session. Stop or use Android Back to return to setup. Leaving the app pauses the session. If the file cannot be played, resume without music or return to setup to select another track.
+
+## Music library
+
+1. Enable **Choose music by dance** and open **Manage library**.
+2. Select **Import audio** and choose one or more files. Tap a title to select one dance. Selecting another replaces the previous assignment. Choose **Unassigned** to clear it.
+3. Return to setup. The app lists any selected dances that still need music.
+
+Room stores file references and dance assignments locally. Removing a track leaves the original file intact. Each new session picks one track at random from each selected dance’s own pool. Going back to a dance or repeating the session keeps the same playlist.
 
 ## Build and test
 
@@ -24,6 +32,12 @@ On Windows, use PowerShell.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+GitHub Actions runs `LibraryDatabaseTest` in a separate job on an Android 14 emulator (API 34). Download `room-reports` for the HTML and XML results. To run the same test locally with a connected device or emulator, use the following command.
+
+```sh
+bash ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest
 ```
 
 The unit tests use a virtual clock to verify timing without waiting through a real training session. GitHub Actions runs the checks on every push and on pull requests targeting `master`. Download the `android-reports` artifact from a workflow run to inspect available test and lint reports.

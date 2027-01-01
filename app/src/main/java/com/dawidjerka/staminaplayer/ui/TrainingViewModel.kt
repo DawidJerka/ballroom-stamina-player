@@ -126,7 +126,7 @@ class TrainingViewModel(
             player.pause()
         }
         if (dance != null) {
-            if (changed) player.rewind(dance.config.tempo)
+            if (changed) player.rewind(dance.config.dance, dance.config.tempo)
             if (!active.paused && (changed || previous?.paused == true)) player.play()
         }
     }

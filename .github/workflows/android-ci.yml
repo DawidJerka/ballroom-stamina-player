@@ -68,3 +68,65 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.*
           retention-days: 14
+
+  room:
+    name: Room instrumentation test (API 34)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+
+      - name: Enable KVM for the runner
+        run: sudo chown "$(id -u)" /dev/kvm
+
+      - name: Run LibraryDatabaseTest on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest
+
+      - name: Summarize Room test results
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          reports = Path("app/build/outputs/androidTest-results/connected")
+          tests = [
+              case for file in reports.rglob("TEST-*.xml")
+              for case in ET.parse(file).iter("testcase")
+              if case.get("classname") == "com.dawidjerka.staminaplayer.LibraryDatabaseTest"
+          ]
+          passed = sum(not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")) for case in tests)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("## Room instrumentation · API 34", file=summary)
+              print(f"**{passed}/{len(tests)} passed**" if tests else "No LibraryDatabaseTest results found.", file=summary)
+          if not tests or passed != len(tests):
+              raise SystemExit(1)
+
+      - name: Upload Room test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-reports
+          path: |
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/**/*.xml
+          retention-days: 14

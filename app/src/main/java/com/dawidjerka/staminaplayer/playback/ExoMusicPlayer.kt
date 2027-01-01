@@ -1,7 +1,6 @@
 package com.dawidjerka.staminaplayer.playback
 
 import android.content.Context
-import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -9,8 +8,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.dawidjerka.staminaplayer.model.Dance
 
-class ExoMusicPlayer(context: Context, track: Uri) : MusicPlayer {
+class ExoMusicPlayer(context: Context, playlist: Map<Dance, String>) : MusicPlayer {
+    private val tracks = playlist.values.distinct()
+    private val positions = playlist.mapValues { tracks.indexOf(it.value) }
     private val player = ExoPlayer.Builder(context.applicationContext)
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
@@ -19,7 +21,7 @@ class ExoMusicPlayer(context: Context, track: Uri) : MusicPlayer {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                 .build()
-            setMediaItem(MediaItem.fromUri(track))
+            setMediaItems(tracks.map { MediaItem.fromUri(it) })
         }
 
     private var listener: Player.Listener? = null
@@ -47,9 +49,9 @@ class ExoMusicPlayer(context: Context, track: Uri) : MusicPlayer {
         player.prepare()
     }
 
-    override fun rewind(tempo: Float) {
+    override fun rewind(dance: Dance, tempo: Float) {
         player.playbackParameters = PlaybackParameters(tempo, 1f)
-        player.seekTo(0L)
+        player.seekTo(positions.getValue(dance), 0L)
     }
 
     override fun play() = player.play()

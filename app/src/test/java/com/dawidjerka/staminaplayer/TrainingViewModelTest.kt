@@ -134,7 +134,11 @@ class TrainingViewModelTest {
             events += "prepare"
         }
 
-        override fun rewind(tempo: Float) { events += "rewind $tempo" }
+        val selected = mutableListOf<Dance>()
+        override fun rewind(dance: Dance, tempo: Float) {
+            selected += dance
+            events += "rewind $tempo"
+        }
         override fun play() { events += "play" }
         override fun pause() { events += "pause" }
         override fun stop() { events += "stop" }
@@ -153,6 +157,7 @@ class TrainingViewModelTest {
         advance(1)
         assertEquals("pause", player.events.last())
         advance(3000)
+        assertEquals(listOf(Dance.SLOW_WALTZ, Dance.TANGO), player.selected)
         assertEquals(
             listOf("prepare", "rewind 0.85", "play", "pause", "rewind 1.0", "play", "stop"),
             player.events
