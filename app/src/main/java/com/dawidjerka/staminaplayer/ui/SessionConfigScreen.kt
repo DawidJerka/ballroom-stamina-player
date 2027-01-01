@@ -46,8 +46,9 @@ fun SessionConfigScreen(
     onTempoChange: (Dance, Float) -> Unit,
     onSyncDuration: () -> Unit,
     onSyncTempo: () -> Unit,
-    onStartTraining: (SessionConfig) -> Unit
+    onStartTraining: (SessionConfig, String?) -> Unit
 ) {
+    var track by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable(state.style) { mutableStateOf<Dance?>(null) }
 
     Scaffold(
@@ -56,7 +57,7 @@ fun SessionConfigScreen(
             Button(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 enabled = state.canStart,
-                onClick = { state.sessionOrNull()?.let(onStartTraining) }
+                onClick = { state.sessionOrNull()?.let { onStartTraining(it, track) } }
             ) { Text(stringResource(R.string.start_training)) }
         }
     ) { padding ->
@@ -69,6 +70,8 @@ fun SessionConfigScreen(
                 Spacer(Modifier.height(20.dp))
                 StyleSelector(state.style, onStyleChange)
                 Spacer(Modifier.height(24.dp))
+                TrackPicker(track) { track = it }
+                Spacer(Modifier.height(20.dp))
                 BreakSelector(state.breakSeconds, onBreakChange)
                 Spacer(Modifier.height(28.dp))
                 Text(stringResource(R.string.dances), style = MaterialTheme.typography.headlineSmall)

@@ -57,6 +57,13 @@ fun TrainingScreen(
                     }
                 }
                 is TrainingUiState.Running -> {
+                    if (state.audioFailed) {
+                        Text(
+                            stringResource(R.string.audio_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Countdown(state)
                     Button(onClick = onTogglePause, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(if (state.paused) R.string.resume else R.string.pause))

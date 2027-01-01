@@ -6,7 +6,9 @@ A native Android app for ballroom dancers preparing for competition rounds. Choo
 
 ## Project status
 
-Start a silent training session with a five-second countdown. The screen shows the current dance, remaining time and next dance. Pause, skip ahead, go back or repeat the session. Stop or use Android Back to return to setup. Audio playback is planned for a later release.
+Choose one audio file with the Android document picker or leave the session silent. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
+
+Pause and resume from the same position, skip between dances or repeat the session. Stop or use Android Back to return to setup. Leaving the app pauses the session. If the file cannot be played, resume without music or return to setup to select another track.
 
 ## Build and test
 

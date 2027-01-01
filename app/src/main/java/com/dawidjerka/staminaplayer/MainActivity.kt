@@ -1,5 +1,6 @@
 package com.dawidjerka.staminaplayer
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.dawidjerka.staminaplayer.playback.ExoMusicPlayer
 import com.dawidjerka.staminaplayer.ui.SessionConfigScreen
 import com.dawidjerka.staminaplayer.ui.SessionConfigViewModel
 import com.dawidjerka.staminaplayer.ui.TrainingScreen
@@ -24,6 +26,11 @@ private const val TRAINING = "training"
 class MainActivity : ComponentActivity() {
     private val config by viewModels<SessionConfigViewModel>()
     private val training by viewModels<TrainingViewModel>()
+
+    override fun onStop() {
+        if (!isChangingConfigurations) training.pause()
+        super.onStop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,8 +59,11 @@ class MainActivity : ComponentActivity() {
                             onTempoChange = config::setTempo,
                             onSyncDuration = config::syncDuration,
                             onSyncTempo = config::syncTempo,
-                            onStartTraining = { plan ->
-                                training.start(plan)
+                            onStartTraining = { plan, track ->
+                                val factory = track?.let { uri ->
+                                    { ExoMusicPlayer(applicationContext, Uri.parse(uri)) }
+                                }
+                                training.start(plan, factory)
                                 nav.navigate(TRAINING) { launchSingleTop = true }
                             }
                         )

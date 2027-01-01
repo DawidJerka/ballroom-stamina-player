@@ -4,6 +4,7 @@ import com.dawidjerka.staminaplayer.model.Dance
 import com.dawidjerka.staminaplayer.model.DanceConfig
 import com.dawidjerka.staminaplayer.model.DanceStyle
 import com.dawidjerka.staminaplayer.model.SessionConfig
+import com.dawidjerka.staminaplayer.playback.MusicPlayer
 import com.dawidjerka.staminaplayer.playback.TrainingPhase
 import com.dawidjerka.staminaplayer.ui.TrainingUiState
 import com.dawidjerka.staminaplayer.ui.TrainingViewModel
@@ -120,5 +121,113 @@ class TrainingViewModelTest {
         vm.restart()
         assertEquals(TrainingPhase.Intro, running.phase)
         assertEquals(5, running.remainingSeconds)
+    }
+
+    private class FakeMusicPlayer : MusicPlayer {
+        val events = mutableListOf<String>()
+        lateinit var fail: () -> Unit
+        lateinit var interrupt: () -> Unit
+
+        override fun prepare(onError: () -> Unit, onInterrupted: () -> Unit) {
+            fail = onError
+            interrupt = onInterrupted
+            events += "prepare"
+        }
+
+        override fun rewind(tempo: Float) { events += "rewind $tempo" }
+        override fun play() { events += "play" }
+        override fun pause() { events += "pause" }
+        override fun stop() { events += "stop" }
+        override fun release() { events += "release" }
+    }
+
+    private val player = FakeMusicPlayer()
+
+    @Test
+    fun `one track plays only during dances with the configured tempo`() {
+        vm.start(plan) { player }
+        advance(4999)
+        assertEquals(listOf("prepare"), player.events)
+        advance(3000)
+        assertEquals(listOf("prepare", "rewind 0.85", "play"), player.events)
+        advance(1)
+        assertEquals("pause", player.events.last())
+        advance(3000)
+        assertEquals(
+            listOf("prepare", "rewind 0.85", "play", "pause", "rewind 1.0", "play", "stop"),
+            player.events
+        )
+    }
+
+    @Test
+    fun `resume continues at the paused position`() {
+        vm.start(plan) { player }
+        vm.next()
+        vm.togglePause()
+        advance(5000)
+        vm.togglePause()
+        assertEquals(listOf("prepare", "rewind 0.85", "play", "pause", "play"), player.events)
+    }
+
+    @Test
+    fun `skipping while paused changes tempo without starting audio`() {
+        vm.start(plan) { player }
+        vm.togglePause()
+        vm.next()
+        vm.next()
+        vm.previous()
+        assertEquals(listOf("prepare", "rewind 0.85", "rewind 1.0", "rewind 0.85"), player.events)
+        vm.togglePause()
+        assertEquals("play", player.events.last())
+    }
+
+    @Test
+    fun `without breaks each dance still rewinds the track`() {
+        vm.start(plan.copy(breakDurationSeconds = 0)) { player }
+        advance(8000)
+        assertEquals(listOf("pause", "rewind 1.0", "play"), player.events.takeLast(3))
+    }
+
+    @Test
+    fun `repeat prepares the track again and leaving releases it once`() {
+        vm.start(plan) { player }
+        advance(11000)
+        vm.restart()
+        advance(5000)
+        vm.stop()
+        vm.stop()
+        advance(20000)
+        assertEquals(listOf("stop", "prepare", "rewind 0.85", "play", "release"), player.events.takeLast(5))
+        assertEquals(1, player.events.count { it == "release" })
+    }
+
+    @Test
+    fun `audio interruption freezes the countdown until manual resume`() {
+        vm.start(plan) { player }
+        advance(6000)
+        player.interrupt()
+        advance(10000)
+        assertTrue(running.paused)
+        assertEquals(2, running.remainingSeconds)
+        assertEquals("pause", player.events.last())
+        vm.togglePause()
+        assertEquals("play", player.events.last())
+    }
+
+    @Test
+    fun `unreadable file allows silent continuation and does not affect a new session`() {
+        vm.start(plan) { player }
+        player.fail()
+        assertTrue(running.audioFailed)
+        assertTrue(running.paused)
+        vm.togglePause()
+        advance(11000)
+        assertEquals(TrainingUiState.Finished, vm.uiState.value)
+        assertEquals(listOf("prepare", "release"), player.events)
+        vm.stop()
+        vm.start(plan)
+        player.fail()
+        assertFalse(running.audioFailed)
+        assertFalse(running.paused)
     }
 }
