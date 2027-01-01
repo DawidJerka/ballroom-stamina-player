@@ -6,7 +6,7 @@ A native Android app for ballroom dancers preparing for competition rounds. Choo
 
 ## Project status
 
-The configuration screen uses Jetpack Compose and a ViewModel backed by StateFlow. The Kotlin training engine handles the countdown, dance transitions, breaks, pause and navigation. Connecting the engine to the training screen and audio player is the next step.
+Start a silent training session with a five-second countdown. The screen shows the current dance, remaining time and next dance. Pause, skip ahead, go back or repeat the session. Stop or use Android Back to return to setup. Audio playback is planned for a later release.
 
 ## Build and test
 

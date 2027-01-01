@@ -142,7 +142,7 @@ private fun BreakSelector(seconds: Int, onChange: (Int) -> Unit) {
     }
 }
 
-private fun Dance.labelRes() = when (this) {
+internal fun Dance.labelRes() = when (this) {
     Dance.SLOW_WALTZ -> R.string.slow_waltz
     Dance.TANGO -> R.string.tango
     Dance.VIENNESE_WALTZ -> R.string.viennese_waltz
@@ -288,7 +288,7 @@ private fun DanceRow(
     }
 }
 
-private fun formatDuration(
+internal fun formatDuration(
     seconds: Int
 ): String {
 

@@ -22,4 +22,19 @@
     <string name="start_training">Start training</string>
     <string name="tempo">Tempo</string>
     <string name="duration">Duration</string>
+    <string name="get_ready">Get ready</string>
+    <string name="training_finished">Training complete</string>
+    <string name="back_to_setup">Back to setup</string>
+    <string name="repeat_session">Repeat session</string>
+    <string name="dance_position">Dance %1$d of %2$d</string>
+    <string name="next_dance">Up next · %1$s</string>
+    <string name="last_dance">Final dance</string>
+    <string name="training_tempo">Tempo · %1$d%%</string>
+    <string name="paused">Paused</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="finish">Finish</string>
+    <string name="stop">Stop</string>
 </resources>
