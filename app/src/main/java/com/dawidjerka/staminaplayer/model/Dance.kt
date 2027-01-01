@@ -1,6 +1,14 @@
 package com.dawidjerka.staminaplayer.model
 
-data class Dance(
-    val name: String,
-    val defaultTempo: Float = 1.0f
-)
+enum class Dance(val style: DanceStyle) {
+    SLOW_WALTZ(DanceStyle.STANDARD),
+    TANGO(DanceStyle.STANDARD),
+    VIENNESE_WALTZ(DanceStyle.STANDARD),
+    SLOW_FOXTROT(DanceStyle.STANDARD),
+    QUICKSTEP(DanceStyle.STANDARD),
+    SAMBA(DanceStyle.LATIN),
+    CHA_CHA(DanceStyle.LATIN),
+    RUMBA(DanceStyle.LATIN),
+    PASO_DOBLE(DanceStyle.LATIN),
+    JIVE(DanceStyle.LATIN)
+}

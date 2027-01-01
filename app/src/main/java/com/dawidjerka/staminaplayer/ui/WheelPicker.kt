@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +69,6 @@ fun <T> WheelPicker(
         }
     }
 
-    // Jeśli selectedItem zmieni się z zewnątrz,
-    // np. po zmianie Standard -> Latin
     LaunchedEffect(selectedItem) {
         val targetIndex = items.indexOf(selectedItem)
 
@@ -81,7 +80,8 @@ fun <T> WheelPicker(
         }
     }
 
-    // Zapisujemy wartość dopiero po zakończeniu scrollowania
+    val currentIndex by rememberUpdatedState(selectedIndex)
+    val onSelection by rememberUpdatedState(onItemSelected)
     LaunchedEffect(listState, items) {
         snapshotFlow {
             listState.isScrollInProgress
@@ -94,8 +94,8 @@ fun <T> WheelPicker(
                 val index = highlightedIndex
 
                 items.getOrNull(index)?.let { newItem ->
-                    if (index != selectedIndex) {
-                        onItemSelected(newItem)
+                    if (index != currentIndex) {
+                        onSelection(newItem)
                     }
                 }
             }
