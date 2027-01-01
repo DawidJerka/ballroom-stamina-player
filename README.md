@@ -8,7 +8,7 @@ A native Android app for ballroom dancers preparing for competition rounds. Choo
 
 Use a single audio file, train in silence or enable **Choose music by dance**. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
 
-Pause and resume from the same position, skip between dances or repeat the session. Stop or use Android Back to return to setup. Leaving the app pauses the session. If the file cannot be played, resume without music or return to setup to select another track.
+Pause and resume from the same position, skip between dances or repeat the session. Stop or use Android Back to return to setup. Locking the screen or pressing Home keeps the music and countdown running, including during breaks. Reopen the app to return to the current interval. Swiping the app away from Recents ends the session. If the file cannot be played, resume without music or return to setup to select another track.
 
 ## Music library
 
@@ -20,7 +20,7 @@ Room stores file references and dance assignments locally. Removing a track leav
 
 ## Dependency injection
 
-Hilt provides a single Room database and library repository per app process. The training ViewModel receives a monotonic clock and a player factory. Silent sessions skip player creation, and ending a session releases its player. JVM tests construct the ViewModels directly with a virtual clock and test doubles.
+Hilt provides a single Room database and library repository per app process. The training ViewModel connects to a shared controller. A MediaSessionService owns the countdown and creates the player for each run. A timed partial wake lock keeps the clock running through silent intervals and is released on pause or completion. Silent sessions skip player creation, and ending a session releases its player. JVM tests construct the ViewModels directly with a virtual clock and test doubles.
 
 ## Build and test
 
@@ -38,10 +38,12 @@ On Windows, use PowerShell.
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-GitHub Actions runs `LibraryDatabaseTest` in a separate job on an Android 14 emulator (API 34). Download `room-reports` for the HTML and XML results. To run the same test locally with a connected device or emulator, use the following command.
+After the build, JVM tests and lint pass, one Android 14 emulator runs both `LibraryDatabaseTest` and `BackgroundTrainingTest`. The latter plays a silent WAV file and verifies that training continues while the activity is stopped. Run both locally with a connected device or emulator.
 
 ```sh
-bash ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest
+bash ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest,com.dawidjerka.staminaplayer.BackgroundTrainingTest
 ```
 
-The unit tests use a virtual clock to verify timing without waiting through a real training session. GitHub Actions runs the checks on every push and on pull requests targeting `master`. Download the `android-reports` artifact from a workflow run to inspect available test and lint reports.
+CI runs on pushes to `master` and pull requests targeting `master`. Changes limited to Markdown or `docs/` skip automatic runs. Use **Run workflow** in GitHub Actions to check another branch manually.
+
+The `android-reports` and `instrumentation-reports` artifacts are retained for seven days.

@@ -13,7 +13,7 @@ import com.dawidjerka.staminaplayer.model.Dance
 class ExoMusicPlayer(context: Context, playlist: Map<Dance, String>) : MusicPlayer {
     private val tracks = playlist.values.distinct()
     private val positions = playlist.mapValues { tracks.indexOf(it.value) }
-    private val player = ExoPlayer.Builder(context.applicationContext)
+    internal val player = ExoPlayer.Builder(context.applicationContext)
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
         .build().apply {

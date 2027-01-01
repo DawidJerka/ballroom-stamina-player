@@ -56,4 +56,6 @@
     <string name="unassigned">Unassigned</string>
     <string name="remove_library">Remove from library</string>
     <string name="keep_original">This removes the dance assignment and keeps the original file on your device.</string>
+    <string name="training_channel">Active training</string>
+    <string name="training_active">Training in progress</string>
 </resources>

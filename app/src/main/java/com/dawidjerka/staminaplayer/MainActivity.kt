@@ -2,6 +2,7 @@ package com.dawidjerka.staminaplayer
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
@@ -31,24 +32,20 @@ class MainActivity : ComponentActivity() {
     private val config by viewModels<SessionConfigViewModel>()
     private val training by viewModels<TrainingViewModel>()
 
-    override fun onStop() {
-        if (!isChangingConfigurations) training.pause()
-        super.onStop()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             BallroomStaminaMusicPlayerTheme {
                 val nav = rememberNavController()
                 val entry by nav.currentBackStackEntryAsState()
-                LaunchedEffect(entry) {
-                    when (entry?.destination?.route) {
-                        SETUP -> training.stop()
-                        // After process death navigation may restore without a live timer.
-                        TRAINING -> if (training.uiState.value == TrainingUiState.Idle) {
-                            nav.popBackStack(SETUP, false)
-                        }
+                val state by training.uiState.collectAsStateWithLifecycle()
+                val idle = state == TrainingUiState.Idle
+                LaunchedEffect(entry, idle) {
+                    val route = entry?.destination?.route ?: return@LaunchedEffect
+                    if (!idle && route != TRAINING) {
+                        nav.navigate(TRAINING) { launchSingleTop = true }
+                    } else if (idle && route == TRAINING) {
+                        nav.popBackStack(SETUP, false)
                     }
                 }
                 NavHost(navController = nav, startDestination = SETUP) {
@@ -80,19 +77,18 @@ class MainActivity : ComponentActivity() {
                             onSyncTempo = config::syncTempo,
                             onStartTraining = { plan, playlist ->
                                 training.start(plan, playlist)
-                                nav.navigate(TRAINING) { launchSingleTop = true }
                             }
                         )
                     }
                     composable(TRAINING) {
-                        val state by training.uiState.collectAsStateWithLifecycle()
+                        BackHandler { training.stop() }
                         TrainingScreen(
                             state = state,
                             onTogglePause = training::togglePause,
                             onPrevious = training::previous,
                             onNext = training::next,
                             onRestart = training::restart,
-                            onExit = { nav.popBackStack(SETUP, false) }
+                            onExit = training::stop
                         )
                     }
                 }

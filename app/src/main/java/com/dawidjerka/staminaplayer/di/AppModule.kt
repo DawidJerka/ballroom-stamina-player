@@ -2,14 +2,17 @@ package com.dawidjerka.staminaplayer.di
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.room.Room
 import com.dawidjerka.staminaplayer.data.LibraryDao
 import com.dawidjerka.staminaplayer.data.LibraryDatabase
 import com.dawidjerka.staminaplayer.data.LibraryRepository
 import com.dawidjerka.staminaplayer.data.RoomLibraryRepository
-import com.dawidjerka.staminaplayer.playback.ExoMusicPlayer
 import com.dawidjerka.staminaplayer.playback.MonotonicClock
-import com.dawidjerka.staminaplayer.playback.MusicPlayerFactory
+import com.dawidjerka.staminaplayer.playback.PlaybackService
+import com.dawidjerka.staminaplayer.playback.TrainingServiceLauncher
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,10 +44,12 @@ abstract class AppModule {
             context.contentResolver
 
         @Provides
-        fun playerFactory(@ApplicationContext context: Context): MusicPlayerFactory =
-            MusicPlayerFactory { playlist -> ExoMusicPlayer(context, playlist) }
+        fun serviceLauncher(@ApplicationContext context: Context): TrainingServiceLauncher =
+            TrainingServiceLauncher {
+                ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
+            }
 
         @Provides
-        fun clock(): MonotonicClock = MonotonicClock { System.nanoTime() / 1_000_000 }
+        fun clock(): MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
     }
 }

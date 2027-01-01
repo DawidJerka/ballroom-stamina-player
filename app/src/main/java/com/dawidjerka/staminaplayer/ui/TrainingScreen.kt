@@ -43,6 +43,7 @@ fun TrainingScreen(
         ) {
             when (state) {
                 TrainingUiState.Idle -> Unit
+                TrainingUiState.Starting -> Text(stringResource(R.string.get_ready))
                 TrainingUiState.Finished -> {
                     Text(
                         stringResource(R.string.training_finished),

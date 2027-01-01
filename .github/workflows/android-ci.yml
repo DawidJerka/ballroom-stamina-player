@@ -2,15 +2,18 @@ name: Android CI
 
 'on':
   push:
+    branches: [master]
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
     branches: [master]
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-ci-${{ github.ref }}
+  group: android-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +38,7 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
 
       - name: Build debug APK, run unit tests and check Android Lint
-        run: bash ./gradlew --no-daemon --continue :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+        run: bash ./gradlew --no-daemon --build-cache --continue :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
       - name: Summarize unit tests
         if: ${{ !cancelled() }}
@@ -67,10 +70,13 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.*
-          retention-days: 14
+          retention-days: 7
 
-  room:
-    name: Room instrumentation test (API 34)
+  instrumentation:
+    name: Room and background playback (API 34)
+    needs: verify
+    env:
+      TEST_CLASSES: com.dawidjerka.staminaplayer.LibraryDatabaseTest,com.dawidjerka.staminaplayer.BackgroundTrainingTest
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,16 +97,16 @@ jobs:
       - name: Enable KVM for the runner
         run: sudo chown "$(id -u)" /dev/kvm
 
-      - name: Run LibraryDatabaseTest on Android 14
+      - name: Run both instrumentation tests on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest
+          script: bash ./gradlew --no-daemon --build-cache :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${{ env.TEST_CLASSES }}
 
-      - name: Summarize Room test results
+      - name: Summarize instrumentation tests
         if: ${{ !cancelled() }}
         shell: python
         run: |
@@ -109,24 +115,29 @@ jobs:
           import xml.etree.ElementTree as ET
 
           reports = Path("app/build/outputs/androidTest-results/connected")
-          tests = [
-              case for file in reports.rglob("TEST-*.xml")
-              for case in ET.parse(file).iter("testcase")
-              if case.get("classname") == "com.dawidjerka.staminaplayer.LibraryDatabaseTest"
-          ]
-          passed = sum(not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")) for case in tests)
+          suites = {name: [] for name in os.environ["TEST_CLASSES"].split(",")}
+          for file in reports.rglob("TEST-*.xml"):
+              for case in ET.parse(file).iter("testcase"):
+                  name = case.get("classname")
+                  if name in suites:
+                      suites[name].append(case.find("failure") is None and
+                                          case.find("error") is None and
+                                          case.find("skipped") is None)
+
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print("## Room instrumentation · API 34", file=summary)
-              print(f"**{passed}/{len(tests)} passed**" if tests else "No LibraryDatabaseTest results found.", file=summary)
-          if not tests or passed != len(tests):
+              print("## Android instrumentation · API 34", file=summary)
+              for name, results in suites.items():
+                  result = f"{sum(results)}/{len(results)} passed" if results else "Missing results"
+                  print(f"- **{name.split('.')[-1]}** — {result}", file=summary)
+          if not all(results and all(results) for results in suites.values()):
               raise SystemExit(1)
 
-      - name: Upload Room test reports
+      - name: Upload instrumentation reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: room-reports
+          name: instrumentation-reports
           path: |
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/connected/**/*.xml
-          retention-days: 14
+          retention-days: 7
