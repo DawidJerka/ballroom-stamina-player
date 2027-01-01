@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dawidjerka.staminaplayer.model.Dance
 import com.dawidjerka.staminaplayer.model.SessionConfig
+import com.dawidjerka.staminaplayer.playback.MonotonicClock
 import com.dawidjerka.staminaplayer.playback.MusicPlayer
+import com.dawidjerka.staminaplayer.playback.MusicPlayerFactory
 import com.dawidjerka.staminaplayer.playback.TrainingPhase
 import com.dawidjerka.staminaplayer.playback.TrainingSessionEngine
 import com.dawidjerka.staminaplayer.playback.TrainingState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,8 +33,10 @@ sealed interface TrainingUiState {
     ) : TrainingUiState
 }
 
-class TrainingViewModel(
-    private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000 }
+@HiltViewModel
+class TrainingViewModel @Inject constructor(
+    private val playerFactory: MusicPlayerFactory,
+    private val clock: MonotonicClock
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<TrainingUiState>(TrainingUiState.Idle)
     val uiState = mutableState.asStateFlow()
@@ -41,12 +47,12 @@ class TrainingViewModel(
     private var music: MusicPlayer? = null
     private var audioFailed = false
 
-    fun start(config: SessionConfig, createPlayer: (() -> MusicPlayer)? = null) {
+    fun start(config: SessionConfig, playlist: Map<Dance, String>? = null) {
         if (engine != null) return
         val dances = config.dances.filter { it.enabled }
-        val session = TrainingSessionEngine(config, viewModelScope, nowMillis = nowMillis)
+        val session = TrainingSessionEngine(config, viewModelScope, nowMillis = clock::nowMillis)
+        music = playlist?.let(playerFactory::create)
         engine = session
-        music = createPlayer?.invoke()
         session.start()
         prepareMusic()
         observer = viewModelScope.launch {

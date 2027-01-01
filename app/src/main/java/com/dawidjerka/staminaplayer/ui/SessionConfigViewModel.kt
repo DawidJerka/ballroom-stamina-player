@@ -5,6 +5,8 @@ import com.dawidjerka.staminaplayer.model.Dance
 import com.dawidjerka.staminaplayer.model.DanceConfig
 import com.dawidjerka.staminaplayer.model.DanceStyle
 import com.dawidjerka.staminaplayer.model.SessionConfig
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -30,7 +32,8 @@ data class SessionConfigUiState(
     }
 }
 
-class SessionConfigViewModel : ViewModel() {
+@HiltViewModel
+class SessionConfigViewModel @Inject constructor() : ViewModel() {
     private val state = MutableStateFlow(SessionConfigUiState())
     val uiState = state.asStateFlow()
 

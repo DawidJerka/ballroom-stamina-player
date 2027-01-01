@@ -11,3 +11,7 @@ interface MusicPlayer {
     fun stop()
     fun release()
 }
+
+fun interface MusicPlayerFactory {
+    fun create(playlist: Map<Dance, String>): MusicPlayer
+}

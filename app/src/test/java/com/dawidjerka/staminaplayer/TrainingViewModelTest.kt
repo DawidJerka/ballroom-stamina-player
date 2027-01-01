@@ -24,6 +24,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrainingViewModelTest {
+    private val playlist = mapOf(Dance.SLOW_WALTZ to "waltz", Dance.TANGO to "tango")
+    private val createdFor = mutableListOf<Map<Dance, String>>()
     private val clock = TestCoroutineScheduler()
     private lateinit var vm: TrainingViewModel
     private val waltz = DanceConfig(Dance.SLOW_WALTZ, durationSeconds = 3, tempo = 0.85f)
@@ -38,7 +40,13 @@ class TrainingViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher(clock))
-        vm = TrainingViewModel { clock.currentTime }
+        vm = TrainingViewModel(
+            playerFactory = { tracks ->
+                createdFor += tracks
+                player
+            },
+            clock = { clock.currentTime }
+        )
     }
 
     @After
@@ -123,6 +131,26 @@ class TrainingViewModelTest {
         assertEquals(5, running.remainingSeconds)
     }
 
+    @Test
+    fun `silent training never creates a player`() {
+        vm.start(plan)
+        advance(11000)
+        assertTrue(createdFor.isEmpty())
+    }
+
+    @Test
+    fun `factory receives the playlist once per session and not on repeat`() {
+        vm.start(plan, playlist)
+        vm.start(plan, playlist)
+        advance(11000)
+        vm.restart()
+        assertEquals(listOf(playlist), createdFor)
+        vm.stop()
+        val other = playlist + (Dance.TANGO to "another")
+        vm.start(plan, other)
+        assertEquals(listOf(playlist, other), createdFor)
+    }
+
     private class FakeMusicPlayer : MusicPlayer {
         val events = mutableListOf<String>()
         lateinit var fail: () -> Unit
@@ -149,7 +177,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `one track plays only during dances with the configured tempo`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         advance(4999)
         assertEquals(listOf("prepare"), player.events)
         advance(3000)
@@ -166,7 +194,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `resume continues at the paused position`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         vm.next()
         vm.togglePause()
         advance(5000)
@@ -176,7 +204,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `skipping while paused changes tempo without starting audio`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         vm.togglePause()
         vm.next()
         vm.next()
@@ -188,14 +216,14 @@ class TrainingViewModelTest {
 
     @Test
     fun `without breaks each dance still rewinds the track`() {
-        vm.start(plan.copy(breakDurationSeconds = 0)) { player }
+        vm.start(plan.copy(breakDurationSeconds = 0), playlist)
         advance(8000)
         assertEquals(listOf("pause", "rewind 1.0", "play"), player.events.takeLast(3))
     }
 
     @Test
     fun `repeat prepares the track again and leaving releases it once`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         advance(11000)
         vm.restart()
         advance(5000)
@@ -208,7 +236,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `audio interruption freezes the countdown until manual resume`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         advance(6000)
         player.interrupt()
         advance(10000)
@@ -221,7 +249,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `unreadable file allows silent continuation and does not affect a new session`() {
-        vm.start(plan) { player }
+        vm.start(plan, playlist)
         player.fail()
         assertTrue(running.audioFailed)
         assertTrue(running.paused)

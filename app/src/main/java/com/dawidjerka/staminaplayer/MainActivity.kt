@@ -11,7 +11,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.dawidjerka.staminaplayer.playback.ExoMusicPlayer
 import com.dawidjerka.staminaplayer.ui.LibraryScreen
 import com.dawidjerka.staminaplayer.ui.LibraryViewModel
 import com.dawidjerka.staminaplayer.ui.SessionConfigScreen
@@ -20,11 +19,13 @@ import com.dawidjerka.staminaplayer.ui.TrainingScreen
 import com.dawidjerka.staminaplayer.ui.TrainingUiState
 import com.dawidjerka.staminaplayer.ui.TrainingViewModel
 import com.dawidjerka.staminaplayer.ui.theme.BallroomStaminaMusicPlayerTheme
+import dagger.hilt.android.AndroidEntryPoint
 
 private const val SETUP = "setup"
 private const val LIBRARY = "library"
 private const val TRAINING = "training"
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val music by viewModels<LibraryViewModel>()
     private val config by viewModels<SessionConfigViewModel>()
@@ -78,10 +79,7 @@ class MainActivity : ComponentActivity() {
                             onSyncDuration = config::syncDuration,
                             onSyncTempo = config::syncTempo,
                             onStartTraining = { plan, playlist ->
-                                val factory = playlist?.let { tracks ->
-                                    { ExoMusicPlayer(applicationContext, tracks) }
-                                }
-                                training.start(plan, factory)
+                                training.start(plan, playlist)
                                 nav.navigate(TRAINING) { launchSingleTop = true }
                             }
                         )

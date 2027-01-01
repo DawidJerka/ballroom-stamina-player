@@ -1,6 +1,5 @@
 package com.dawidjerka.staminaplayer.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -42,13 +41,13 @@ import com.dawidjerka.staminaplayer.model.MusicLibrary
 fun LibraryScreen(
     library: MusicLibrary,
     importFailures: Int,
-    onImport: (List<Uri>) -> Unit,
+    onImport: (List<String>) -> Unit,
     onAssign: (String, Dance?) -> Unit,
     onRemove: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
-        if (it.isNotEmpty()) onImport(it)
+        if (it.isNotEmpty()) onImport(it.map { uri -> uri.toString() })
     }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }

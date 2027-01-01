@@ -18,6 +18,10 @@ Pause and resume from the same position, skip between dances or repeat the sessi
 
 Room stores file references and dance assignments locally. Removing a track leaves the original file intact. Each new session picks one track at random from each selected dance’s own pool. Going back to a dance or repeating the session keeps the same playlist.
 
+## Dependency injection
+
+Hilt provides a single Room database and library repository per app process. The training ViewModel receives a monotonic clock and a player factory. Silent sessions skip player creation, and ending a session releases its player. JVM tests construct the ViewModels directly with a virtual clock and test doubles.
+
 ## Build and test
 
 Use JDK 17 and Android SDK Platform 36. The app targets devices running Android 8.0 (API 26) or later.
