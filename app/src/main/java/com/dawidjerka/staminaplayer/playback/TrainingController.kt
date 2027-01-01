@@ -21,10 +21,9 @@ class TrainingController @Inject constructor(
     private val clock: MonotonicClock,
     private val launcher: TrainingServiceLauncher
 ) {
-    private data class Plan(val config: SessionConfig, val playlist: Map<Dance, String>?)
+    private data class Plan(val config: SessionConfig, val playlist: Map<Dance, String>)
 
     private var plan: Plan? = null
-    val hasAudio: Boolean get() = plan?.playlist != null && !audioFailed
     private var owner: CoroutineScope? = null
     private val mutableState = MutableStateFlow<TrainingUiState>(TrainingUiState.Idle)
     val uiState = mutableState.asStateFlow()
@@ -33,11 +32,16 @@ class TrainingController @Inject constructor(
     private var observer: Job? = null
 
     private var music: MusicPlayer? = null
-    private var audioFailed = false
 
-    fun start(config: SessionConfig, playlist: Map<Dance, String>? = null) {
+    fun start(config: SessionConfig, playlist: Map<Dance, String>) {
         if (mutableState.value != TrainingUiState.Idle) return
-        plan = Plan(config, playlist)
+        val enabled = config.dances.filter { it.enabled }
+        require(enabled.isNotEmpty()) { "Select at least one dance" }
+        val tracks = enabled.associate { it.dance to playlist[it.dance].orEmpty() }
+        require(tracks.values.none { it.isBlank() } && tracks.values.toSet().size == enabled.size) {
+            "Each selected dance requires its own track"
+        }
+        plan = Plan(config.copy(dances = enabled), tracks)
         requestStart()
     }
 
@@ -56,12 +60,11 @@ class TrainingController @Inject constructor(
         if (mutableState.value != TrainingUiState.Starting) return
         val (config, playlist) = plan ?: return
         owner = scope
-        val dances = config.dances.filter { it.enabled }
+        val dances = config.dances
         val session = TrainingSessionEngine(config, scope, nowMillis = clock::nowMillis)
-        music = playlist?.let(playerFactory::create)
+        music = playerFactory.create(playlist)
         engine = session
         session.start()
-        prepareMusic()
         observer = scope.launch {
             session.state.collect { state ->
                 syncMusic(state)
@@ -86,13 +89,13 @@ class TrainingController @Inject constructor(
                             danceNumber = index + 1,
                             danceCount = dances.size,
                             nextDance = dances.getOrNull(nextIndex)?.dance,
-                            canGoBack = index > 0,
-                            audioFailed = audioFailed
+                            canGoBack = index > 0
                         )
                     }
                 }
             }
         }
+        prepareMusic()
     }
 
     fun togglePause() {
@@ -115,12 +118,8 @@ class TrainingController @Inject constructor(
         player.prepare(
             onError = {
                 if (music === player) {
-                    music = null
-                    player.release()
-                    audioFailed = true
-                    pause()
-                    val running = mutableState.value as? TrainingUiState.Running
-                    if (running != null) mutableState.value = running.copy(audioFailed = true)
+                    stop()
+                    mutableState.value = TrainingUiState.AudioError
                 }
             },
             onInterrupted = { if (music === player) pause() }
@@ -163,8 +162,8 @@ class TrainingController @Inject constructor(
         observer = null
         engine?.stop()
         engine = null
-        music?.release()
+        val player = music
         music = null
-        audioFailed = false
+        player?.release()
     }
 }

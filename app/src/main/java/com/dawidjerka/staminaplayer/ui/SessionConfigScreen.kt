@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,12 +49,10 @@ fun SessionConfigScreen(
     onTempoChange: (Dance, Float) -> Unit,
     onSyncDuration: () -> Unit,
     onSyncTempo: () -> Unit,
-    onStartTraining: (SessionConfig, Map<Dance, String>?) -> Unit
+    onStartTraining: (SessionConfig, Map<Dance, String>) -> Unit
 ) {
-    var useLibrary by rememberSaveable { mutableStateOf(false) }
     val session = state.sessionOrNull()
-    val missing = if (useLibrary && session != null) library.missing(session) else emptyList()
-    var track by rememberSaveable { mutableStateOf<String?>(null) }
+    val missing = if (session != null) library.missing(session) else emptyList()
     var expanded by rememberSaveable(state.style) { mutableStateOf<Dance?>(null) }
 
     Scaffold(
@@ -66,10 +63,7 @@ fun SessionConfigScreen(
                 enabled = session != null && missing.isEmpty(),
                 onClick = {
                     if (session != null) {
-                        val playlist = if (useLibrary) library.playlist(session) else track?.let { uri ->
-                            session.dances.associate { it.dance to uri }
-                        }
-                        onStartTraining(session, playlist)
+                        onStartTraining(session, library.playlist(session))
                     }
                 }
             ) { Text(stringResource(R.string.start_training)) }
@@ -84,20 +78,12 @@ fun SessionConfigScreen(
                 Spacer(Modifier.height(20.dp))
                 StyleSelector(state.style, onStyleChange)
                 Spacer(Modifier.height(24.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.use_library), Modifier.weight(1f))
-                    Switch(checked = useLibrary, onCheckedChange = { useLibrary = it })
+                OutlinedButton(onClick = onLibrary) {
+                    Text(stringResource(R.string.manage_tracks, library.tracks.size))
                 }
-                if (useLibrary) {
-                    OutlinedButton(onClick = onLibrary) {
-                        Text(stringResource(R.string.manage_tracks, library.tracks.size))
-                    }
-                    if (missing.isNotEmpty()) {
-                        val names = missing.map { stringResource(it.labelRes()) }.joinToString()
-                        Text(stringResource(R.string.missing_tracks, names), color = MaterialTheme.colorScheme.error)
-                    }
-                } else {
-                    TrackPicker(track) { track = it }
+                if (missing.isNotEmpty()) {
+                    val names = missing.map { stringResource(it.labelRes()) }.joinToString()
+                    Text(stringResource(R.string.missing_tracks, names), color = MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(20.dp))
                 BreakSelector(state.breakSeconds, onBreakChange)

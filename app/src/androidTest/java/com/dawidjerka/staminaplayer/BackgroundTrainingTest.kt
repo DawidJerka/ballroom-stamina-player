@@ -28,21 +28,27 @@ class BackgroundTrainingTest {
     @Test
     fun stoppedActivityDoesNotPauseIntroDanceOrBreak() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val file = File.createTempFile("training", ".wav", instrumentation.targetContext.cacheDir)
+        val files = mutableListOf<File>()
         try {
             // One second of silent mono PCM exercises the real decoder without audible test sounds.
-            file.writeBytes(ByteBuffer.allocate(16044).order(ByteOrder.LITTLE_ENDIAN).apply {
+            val sample = ByteBuffer.allocate(16044).order(ByteOrder.LITTLE_ENDIAN).apply {
                 put("RIFF".toByteArray()).putInt(16036).put("WAVEfmt ".toByteArray()).putInt(16)
                 putShort(1).putShort(1).putInt(8000).putInt(16000).putShort(2).putShort(16)
                 put("data".toByteArray()).putInt(16000)
-            }.array())
+            }.array()
             val dances = listOf(Dance.SLOW_WALTZ, Dance.TANGO).map { DanceConfig(it, durationSeconds = 3) }
             val config = SessionConfig(DanceStyle.STANDARD, dances, breakDurationSeconds = 2)
+            val playlist = dances.associate { config ->
+                val file = File.createTempFile("training", ".wav", instrumentation.targetContext.cacheDir)
+                files += file
+                file.writeBytes(sample)
+                config.dance to Uri.fromFile(file).toString()
+            }
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 lateinit var vm: TrainingViewModel
                 scenario.onActivity { activity ->
                     vm = ViewModelProvider(activity)[TrainingViewModel::class.java]
-                    vm.start(config, dances.associate { it.dance to Uri.fromFile(file).toString() })
+                    vm.start(config, playlist)
                 }
                 try {
                     runBlocking {
@@ -53,7 +59,6 @@ class BackgroundTrainingTest {
                                 it is TrainingUiState.Running && it.phase == TrainingPhase.Dancing(dances.last())
                             } as TrainingUiState.Running
                             assertFalse(second.paused)
-                            assertFalse(second.audioFailed)
                             vm.uiState.first { it == TrainingUiState.Finished }
                         }
                     }
@@ -62,7 +67,7 @@ class BackgroundTrainingTest {
                 }
             }
         } finally {
-            file.delete()
+            files.forEach { it.delete() }
         }
     }
 }

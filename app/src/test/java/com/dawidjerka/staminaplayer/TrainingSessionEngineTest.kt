@@ -85,7 +85,7 @@ class TrainingSessionEngineTest {
     }
 
     @Test
-    fun `navigation skips breaks and retains pause`() = runTest {
+    fun `navigation includes breaks in both directions and retains pause`() = runTest {
         val engine = engine(intro = 5)
         engine.start()
         engine.next()
@@ -94,7 +94,11 @@ class TrainingSessionEngineTest {
         engine.pause()
         engine.next()
         elapse(4000)
+        engine.expect(TrainingPhase.Break(tango), 2, paused = true)
+        engine.next()
         engine.expect(TrainingPhase.Dancing(tango), 2, paused = true)
+        engine.previous()
+        engine.expect(TrainingPhase.Break(tango), 2, paused = true)
         engine.previous()
         engine.expect(TrainingPhase.Dancing(waltz), 3, paused = true)
         engine.resume()
@@ -106,6 +110,16 @@ class TrainingSessionEngineTest {
         engine.expect(TrainingPhase.Dancing(tango), 2)
         engine.next()
         assertEquals(TrainingState.Finished, engine.state.value)
+    }
+
+    @Test
+    fun `zero breaks are skipped in both directions`() = runTest {
+        val engine = engine(plan.copy(breakDurationSeconds = 0))
+        engine.start()
+        engine.next()
+        engine.expect(TrainingPhase.Dancing(tango), 2)
+        engine.previous()
+        engine.expect(TrainingPhase.Dancing(waltz), 3)
     }
 
     @Test

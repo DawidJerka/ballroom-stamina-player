@@ -11,6 +11,7 @@ import javax.inject.Inject
 sealed interface TrainingUiState {
     data object Idle : TrainingUiState
     data object Starting : TrainingUiState
+    data object AudioError : TrainingUiState
     data object Finished : TrainingUiState
 
     data class Running(
@@ -20,8 +21,7 @@ sealed interface TrainingUiState {
         val danceNumber: Int,
         val danceCount: Int,
         val nextDance: Dance?,
-        val canGoBack: Boolean,
-        val audioFailed: Boolean = false
+        val canGoBack: Boolean
     ) : TrainingUiState
 }
 
@@ -31,7 +31,7 @@ class TrainingViewModel @Inject constructor(
 ) : ViewModel() {
     val uiState = controller.uiState
 
-    fun start(config: SessionConfig, playlist: Map<Dance, String>? = null) =
+    fun start(config: SessionConfig, playlist: Map<Dance, String>) =
         controller.start(config, playlist)
 
     fun togglePause() = controller.togglePause()

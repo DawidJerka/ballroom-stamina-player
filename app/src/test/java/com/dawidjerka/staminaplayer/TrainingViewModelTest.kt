@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -70,7 +71,7 @@ class TrainingViewModelTest {
     @Test
     fun `intro previews the first enabled dance`() {
         assertEquals(TrainingUiState.Idle, vm.uiState.value)
-        vm.start(plan)
+        vm.start(plan, playlist)
         assertEquals(TrainingPhase.Intro, running.phase)
         assertEquals(5, running.remainingSeconds)
         assertEquals(Dance.SLOW_WALTZ, running.nextDance)
@@ -80,7 +81,7 @@ class TrainingViewModelTest {
 
     @Test
     fun `countdown updates current and next dance through break and finish`() {
-        vm.start(plan)
+        vm.start(plan, playlist)
         advance(5000)
         assertEquals(TrainingPhase.Dancing(waltz), running.phase)
         assertEquals(1, running.danceNumber)
@@ -98,13 +99,17 @@ class TrainingViewModelTest {
 
     @Test
     fun `paused navigation changes the dance without resuming`() {
-        vm.start(plan)
+        vm.start(plan, playlist)
         vm.next()
         vm.togglePause()
         vm.next()
         advance(8000)
+        assertEquals(TrainingPhase.Break(tango), running.phase)
+        vm.next()
         assertTrue(running.paused)
         assertEquals(TrainingPhase.Dancing(tango), running.phase)
+        vm.previous()
+        assertEquals(TrainingPhase.Break(tango), running.phase)
         vm.previous()
         assertEquals(TrainingPhase.Dancing(waltz), running.phase)
         vm.togglePause()
@@ -114,21 +119,22 @@ class TrainingViewModelTest {
 
     @Test
     fun `stop clears the previous session before starting a new plan`() {
-        vm.start(plan)
+        vm.start(plan, playlist)
         vm.stop()
         advance(12000)
         assertEquals(TrainingUiState.Idle, vm.uiState.value)
-        vm.start(plan.copy(dances = listOf(tango)))
+        vm.start(plan.copy(dances = listOf(tango)), mapOf(tango.dance to "tango"))
         assertEquals(1, running.danceCount)
         assertEquals(Dance.TANGO, running.nextDance)
     }
 
     @Test
     fun `repeated start preserves countdown and restart repeats finished plan`() {
-        vm.start(plan)
+        vm.start(plan, playlist)
         advance(2000)
-        vm.start(plan)
+        vm.start(plan, playlist)
         assertEquals(3, running.remainingSeconds)
+        vm.next()
         vm.next()
         vm.next()
         vm.next()
@@ -139,9 +145,17 @@ class TrainingViewModelTest {
     }
 
     @Test
-    fun `silent training never creates a player`() {
-        vm.start(plan)
-        advance(11000)
+    fun `missing blank and shared tracks are rejected before starting`() {
+        val invalid = listOf(
+            emptyMap(),
+            mapOf(waltz.dance to "one"),
+            playlist + (tango.dance to " "),
+            playlist + (tango.dance to "waltz")
+        )
+        invalid.forEach { tracks ->
+            assertThrows(IllegalArgumentException::class.java) { vm.start(plan, tracks) }
+        }
+        assertEquals(TrainingUiState.Idle, vm.uiState.value)
         assertTrue(createdFor.isEmpty())
     }
 
@@ -198,7 +212,7 @@ class TrainingViewModelTest {
         }
         rejected.start(plan, playlist)
         assertEquals(TrainingUiState.Idle, rejected.uiState.value)
-        assertFalse(rejected.hasAudio)
+        assertTrue(createdFor.isEmpty())
     }
 
     @Test
@@ -240,7 +254,7 @@ class TrainingViewModelTest {
     private val player = FakeMusicPlayer()
 
     @Test
-    fun `one track plays only during dances with the configured tempo`() {
+    fun `assigned tracks play only during dances with the configured tempo`() {
         vm.start(plan, playlist)
         advance(4999)
         assertEquals(listOf("prepare"), player.events)
@@ -272,6 +286,8 @@ class TrainingViewModelTest {
         vm.togglePause()
         vm.next()
         vm.next()
+        vm.next()
+        vm.previous()
         vm.previous()
         assertEquals(listOf("prepare", "rewind 0.85", "rewind 1.0", "rewind 0.85"), player.events)
         vm.togglePause()
@@ -312,19 +328,34 @@ class TrainingViewModelTest {
     }
 
     @Test
-    fun `unreadable file allows silent continuation and does not affect a new session`() {
+    fun `playback failure ends the run and prevents silent continuation`() {
         vm.start(plan, playlist)
-        player.fail()
-        assertTrue(running.audioFailed)
-        assertTrue(running.paused)
+        val staleError = player.fail
+        staleError()
         vm.togglePause()
+        vm.next()
+        vm.restart()
         advance(11000)
-        assertEquals(TrainingUiState.Finished, vm.uiState.value)
+        assertEquals(TrainingUiState.AudioError, vm.uiState.value)
         assertEquals(listOf("prepare", "release"), player.events)
         vm.stop()
-        vm.start(plan)
-        player.fail()
-        assertFalse(running.audioFailed)
-        assertFalse(running.paused)
+        vm.start(plan, playlist)
+        assertEquals(TrainingPhase.Intro, running.phase)
+    }
+
+    @Test
+    fun `next and previous pause audio during each break`() {
+        vm.start(plan, playlist)
+        vm.next()
+        vm.next()
+        assertEquals(TrainingPhase.Break(tango), running.phase)
+        assertEquals("pause", player.events.last())
+        vm.next()
+        vm.previous()
+        assertEquals(TrainingPhase.Break(tango), running.phase)
+        assertEquals("pause", player.events.last())
+        vm.previous()
+        assertEquals(listOf(waltz.dance, tango.dance, waltz.dance), player.selected)
+        assertEquals("play", player.events.last())
     }
 }

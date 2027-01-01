@@ -6,13 +6,13 @@ A native Android app for ballroom dancers preparing for competition rounds. Choo
 
 ## Project status
 
-Use a single audio file, train in silence or enable **Choose music by dance**. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
+Assign at least one library track to each selected dance to unlock **Start training**. A single-dance session is supported. After a five-second countdown, each dance starts the track from the beginning. Media3 ExoPlayer loops short tracks and adjusts playback speed without changing pitch. Breaks are silent.
 
-Pause and resume from the same position, skip between dances or repeat the session. Stop or use Android Back to return to setup. Locking the screen or pressing Home keeps the music and countdown running, including during breaks. Reopen the app to return to the current interval. Swiping the app away from Recents ends the session. If the file cannot be played, resume without music or return to setup to select another track.
+**Next** and **Previous** move one interval at a time (Waltz → Break → Tango and back). Zero-length breaks are skipped. The intro plays only at the start. Moving between intervals preserves pause. Stop or use Android Back to return to setup. Locking the screen or pressing Home keeps the music and countdown running, including during breaks. Reopen the app to return to the current interval. Swiping the app away from Recents ends the session. If playback fails, the session stops. Return to setup to check the library.
 
 ## Music library
 
-1. Enable **Choose music by dance** and open **Manage library**.
+1. Open **Manage library**.
 2. Select **Import audio** and choose one or more files. Tap a title to select one dance. Selecting another replaces the previous assignment. Choose **Unassigned** to clear it.
 3. Return to setup. The app lists any selected dances that still need music.
 
@@ -20,7 +20,7 @@ Room stores file references and dance assignments locally. Removing a track leav
 
 ## Dependency injection
 
-Hilt provides a single Room database and library repository per app process. The training ViewModel connects to a shared controller. A MediaSessionService owns the countdown and creates the player for each run. A timed partial wake lock keeps the clock running through silent intervals and is released on pause or completion. Silent sessions skip player creation, and ending a session releases its player. JVM tests construct the ViewModels directly with a virtual clock and test doubles.
+Hilt provides a single Room database and library repository per app process. The training ViewModel connects to a shared controller. A MediaSessionService owns the countdown and creates the player for each run. A timed partial wake lock keeps the clock running through silent intervals and is released on pause or completion. Ending a session releases its player. JVM tests construct the ViewModels directly with a virtual clock and test doubles.
 
 ## Build and test
 
@@ -38,7 +38,7 @@ On Windows, use PowerShell.
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-After the build, JVM tests and lint pass, one Android 14 emulator runs both `LibraryDatabaseTest` and `BackgroundTrainingTest`. The latter plays a silent WAV file and verifies that training continues while the activity is stopped. Run both locally with a connected device or emulator.
+After the build, JVM tests and lint pass, one Android 14 emulator runs both `LibraryDatabaseTest` and `BackgroundTrainingTest`. The latter plays two separate silent WAV files and verifies that training continues while the activity is stopped. Run both locally with a connected device or emulator.
 
 ```sh
 bash ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dawidjerka.staminaplayer.LibraryDatabaseTest,com.dawidjerka.staminaplayer.BackgroundTrainingTest

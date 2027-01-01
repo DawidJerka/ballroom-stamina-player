@@ -5,7 +5,6 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -21,13 +20,10 @@
         <service
             android:name=".playback.PlaybackService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback|specialUse">
+            android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started timed ballroom dance intervals without music, including screen-off countdowns" />
         </service>
         <activity
             android:name=".MainActivity"

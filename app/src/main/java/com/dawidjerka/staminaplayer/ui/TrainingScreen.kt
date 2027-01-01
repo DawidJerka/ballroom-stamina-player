@@ -44,6 +44,14 @@ fun TrainingScreen(
             when (state) {
                 TrainingUiState.Idle -> Unit
                 TrainingUiState.Starting -> Text(stringResource(R.string.get_ready))
+                TrainingUiState.AudioError -> {
+                    Text(
+                        stringResource(R.string.audio_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center
+                    )
+                    Button(onClick = onExit) { Text(stringResource(R.string.back_to_setup)) }
+                }
                 TrainingUiState.Finished -> {
                     Text(
                         stringResource(R.string.training_finished),
@@ -58,13 +66,6 @@ fun TrainingScreen(
                     }
                 }
                 is TrainingUiState.Running -> {
-                    if (state.audioFailed) {
-                        Text(
-                            stringResource(R.string.audio_failed),
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center
-                        )
-                    }
                     Countdown(state)
                     Button(onClick = onTogglePause, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(if (state.paused) R.string.resume else R.string.pause))

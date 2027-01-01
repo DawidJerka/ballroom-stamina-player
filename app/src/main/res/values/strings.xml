@@ -37,13 +37,8 @@
     <string name="previous">Previous</string>
     <string name="finish">Finish</string>
     <string name="stop">Stop</string>
-    <string name="select_track">Choose audio</string>
-    <string name="replace_track">Change audio</string>
     <string name="remove_track">Remove</string>
-    <string name="no_track">Train without music</string>
-    <string name="selected_track">Selected audio</string>
-    <string name="audio_failed">Unable to play this file. Continue without music or stop to choose another file.</string>
-    <string name="use_library">Choose music by dance</string>
+    <string name="audio_failed">Playback failed. Check the audio files in your library before restarting.</string>
     <string name="library">Music library</string>
     <string name="manage_tracks">Manage library (%1$d)</string>
     <string name="missing_tracks">Assign music to start: %1$s</string>

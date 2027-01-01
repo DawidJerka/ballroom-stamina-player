@@ -90,12 +90,9 @@ class TrainingSessionEngine(
     private fun skip(direction: Int) {
         if (state.value !is TrainingState.Active) return
         if (pausedMillis == null && !advance(nowMillis())) return
-        var target = index + direction
-        while (target in steps.indices && steps[target].phase !is TrainingPhase.Dancing) {
-            target += direction
-        }
+        val target = index + direction
         when {
-            target < 0 -> return
+            target < 0 || steps.getOrNull(target)?.phase == TrainingPhase.Intro -> return
             target >= steps.size -> end(TrainingState.Finished)
             else -> enter(target)
         }

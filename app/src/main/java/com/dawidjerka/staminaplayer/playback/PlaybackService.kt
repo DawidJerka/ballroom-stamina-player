@@ -72,7 +72,7 @@ class PlaybackService : MediaSessionService(), MusicPlayerFactory {
                             else wakeLock.acquire((state.remainingSeconds + 10L) * 1000)
                             showForeground(state)
                         }
-                        TrainingUiState.Idle, TrainingUiState.Finished -> {
+                        TrainingUiState.Idle, TrainingUiState.AudioError, TrainingUiState.Finished -> {
                             releaseWakeLock()
                             stopForeground(STOP_FOREGROUND_REMOVE)
                             stopSelf()
@@ -132,11 +132,7 @@ class PlaybackService : MediaSessionService(), MusicPlayerFactory {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         mediaSession?.let { notification.setStyle(Notification.MediaStyle().setMediaSession(it.platformToken)) }
-        val type = when {
-            Build.VERSION.SDK_INT >= 34 && !training.hasAudio -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            Build.VERSION.SDK_INT >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            else -> 0
-        }
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification.build(), type)
     }
 
