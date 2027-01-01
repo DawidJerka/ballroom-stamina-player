@@ -30,10 +30,34 @@ jobs:
           cache: gradle
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
 
       - name: Build debug APK, run unit tests and check Android Lint
         run: bash ./gradlew --no-daemon --continue :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+
+      - name: Summarize unit tests
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          reports = Path("app/build/test-results/testDebugUnitTest")
+          suites = [ET.parse(file).getroot() for file in reports.glob("TEST-*.xml")]
+          total, failures, errors, skipped = (
+              sum(int(suite.get(key, 0)) for suite in suites)
+              for key in ("tests", "failures", "errors", "skipped")
+          )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("## Unit tests", file=summary)
+              if not total:
+                  print("No unit test results found. Check the SDK and Gradle steps.", file=summary)
+                  raise SystemExit(1)
+              passed = total - failures - errors - skipped
+              print(f"**{passed}/{total} passed** · {failures} failures · {errors} errors · {skipped} skipped", file=summary)
 
       - name: Upload test and lint reports
         if: ${{ !cancelled() }}
